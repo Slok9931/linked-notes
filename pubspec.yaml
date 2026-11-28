@@ -1,0 +1,21 @@
+name: linked_notes
+description: An Obsidian-style networked notes app with wikilinks, backlinks, search and a force-directed graph view.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Only used in lib/main.dart to locate the app documents directory.
+  path_provider: ^2.1.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

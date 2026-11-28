@@ -28,7 +28,7 @@ void main() {
     test('unterminated fence runs to the end', () {
       const text = 'a\n```\nb\nc';
       final r = findCodeRanges(text);
-      expect(r.single, Span(2, text.length));
+      expect(r.single, const Span(2, text.length));
     });
 
     test('backticks inside fences do not create inline spans', () {
@@ -38,7 +38,7 @@ void main() {
 
     test('double-backtick spans may contain single backticks', () {
       const text = '``a`b``';
-      expect(findCodeRanges(text).single, Span(0, text.length));
+      expect(findCodeRanges(text).single, const Span(0, text.length));
     });
   });
 }

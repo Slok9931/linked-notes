@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:linked_notes/core/search/tokenizer.dart';
+import 'package:linked_notes/core/text/normalize.dart';
 
 /// The data the index needs about one note.
 class SearchDocument {
@@ -29,6 +32,11 @@ class _Posting {
   int titleCount = 0;
   int bodyCount = 0;
 }
+
+/// BM25 parameters and the weight given to title matches.
+const double _k1 = 1.2;
+const double _b = 0.75;
+const double _titleWeight = 3;
 
 class _Doc {
   _Doc(this.doc, this.bodyLength);
@@ -86,25 +94,66 @@ class SearchIndex {
   List<SearchHit> search(String query, {int limit = 50}) {
     final terms = tokenize(query);
     if (terms.isEmpty) return const <SearchHit>[];
+    final total = _docs.length;
+    final avgLength = _averageBodyLength();
     final scores = <String, double>{};
     var first = true;
     for (final term in terms) {
       final postings = _postings[term] ?? const <String, _Posting>{};
+      final df = postings.length;
+      final idf = math.log(1 + (total - df + 0.5) / (df + 0.5));
       final next = <String, double>{};
       for (final entry in postings.entries) {
         if (!first && !scores.containsKey(entry.key)) continue;
         final p = entry.value;
+        final length = _docs[entry.key]!.bodyLength;
+        final norm = _k1 * (1 - _b + _b * length / avgLength);
+        final body = p.bodyCount * (_k1 + 1) / (p.bodyCount + norm);
+        final title = p.titleCount * (_k1 + 1) / (p.titleCount + _k1);
         next[entry.key] =
-            (scores[entry.key] ?? 0) + p.titleCount * 3 + p.bodyCount;
+            (scores[entry.key] ?? 0) + idf * (body + _titleWeight * title);
       }
       scores
         ..clear()
         ..addAll(next);
       first = false;
     }
+    final phrase = terms.join(' ');
     final hits = <SearchHit>[
-      for (final e in scores.entries) SearchHit(noteId: e.key, score: e.value),
-    ]..sort((a, b) => b.score.compareTo(a.score));
+      for (final e in scores.entries)
+        SearchHit(
+          noteId: e.key,
+          score: e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
+        ),
+    ]..sort(_byScore);
     return hits.length > limit ? hits.sublist(0, limit) : hits;
+  }
+
+  double _averageBodyLength() {
+    if (_docs.isEmpty) return 1;
+    var sum = 0;
+    for (final d in _docs.values) {
+      sum += d.bodyLength;
+    }
+    return math.max(1, sum / _docs.length);
+  }
+
+  /// Rewards titles that equal or start with the whole query.
+  double _titleBonus(String title, String phrase) {
+    final t = tokenize(title).join(' ');
+    if (t == phrase) return 5;
+    if (t.startsWith(phrase)) return 2;
+    return 0;
+  }
+
+  int _byScore(SearchHit a, SearchHit b) {
+    final c = b.score.compareTo(a.score);
+    if (c != 0) return c;
+    final ad = _docs[a.noteId]!.doc;
+    final bd = _docs[b.noteId]!.doc;
+    final recency = bd.updatedAt.compareTo(ad.updatedAt);
+    return recency != 0
+        ? recency
+        : normalizeTitle(ad.title).compareTo(normalizeTitle(bd.title));
   }
 }

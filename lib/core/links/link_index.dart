@@ -1,7 +1,9 @@
 import 'package:linked_notes/core/links/wikilink.dart';
 import 'package:linked_notes/core/models/note.dart';
+import 'package:linked_notes/core/text/code_ranges.dart';
 import 'package:linked_notes/core/text/excerpt.dart';
 import 'package:linked_notes/core/text/normalize.dart';
+import 'package:linked_notes/core/text/span.dart';
 
 /// A place in another note that refers to a given note.
 class Mention {
@@ -98,6 +100,43 @@ class LinkIndex {
     return out;
   }
 
+  /// Notes that mention the title of [noteId] as plain text ("Unlinked
+  /// mentions"). Text inside wikilinks and code is ignored, and notes that
+  /// already link to the target are left out (they are linked mentions).
+  List<Mention> unlinkedMentions(String noteId) {
+    final target = _byId[noteId];
+    if (target == null) return const <Mention>[];
+    final title = target.title.trim();
+    if (title.isEmpty) return const <Mention>[];
+    final pattern = RegExp(
+      RegExp.escape(title).replaceAll(RegExp(r'\s+'), r'\s+'),
+      caseSensitive: false,
+    );
+    final out = <Mention>[];
+    for (final source in _sortedByRecency()) {
+      if (source.id == noteId) continue;
+      if (outgoing(source.id).contains(noteId)) continue;
+      final skip = <Span>[
+        ...findCodeRanges(source.body),
+        for (final l in linksIn(source.id)) Span(l.start, l.end),
+      ];
+      for (final m in pattern.allMatches(source.body)) {
+        if (isInsideAny(skip, m.start) || !_isWholeWord(source.body, m)) {
+          continue;
+        }
+        out.add(
+          Mention(
+            noteId: source.id,
+            snippet: excerptAround(source.body, m.start, m.end),
+            start: m.start,
+            end: m.end,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
   List<Note> _sortedByRecency() {
     final list = _byId.values.toList()
       ..sort((a, b) {
@@ -106,4 +145,14 @@ class LinkIndex {
       });
     return list;
   }
+}
+
+bool _isLetterOrDigit(String ch) =>
+    RegExp(r'[\p{L}\p{N}_]', unicode: true).hasMatch(ch);
+
+bool _isWholeWord(String text, Match m) {
+  final before = m.start > 0 ? text[m.start - 1] : '';
+  final after = m.end < text.length ? text[m.end] : '';
+  return (before.isEmpty || !_isLetterOrDigit(before)) &&
+      (after.isEmpty || !_isLetterOrDigit(after));
 }

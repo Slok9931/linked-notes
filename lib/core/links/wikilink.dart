@@ -29,6 +29,24 @@ class WikiLink {
 
 final RegExp _wikiLink = RegExp(r'\[\[([^\[\]\n|]+?)(?:\|([^\[\]\n]*))?\]\]');
 
+WikiLink? _fromMatch(Match m) {
+  final target = m.group(1)!.trim();
+  if (target.isEmpty) return null;
+  final rawAlias = m.group(2)?.trim();
+  return WikiLink(
+    target: target,
+    alias: (rawAlias == null || rawAlias.isEmpty) ? null : rawAlias,
+    start: m.start,
+    end: m.end,
+  );
+}
+
+/// Parses a wikilink that starts exactly at [index], or returns null.
+WikiLink? wikiLinkAt(String text, int index) {
+  final m = _wikiLink.matchAsPrefix(text, index);
+  return m == null ? null : _fromMatch(m);
+}
+
 /// Extracts all wikilinks from [text] in document order.
 ///
 /// Links inside fenced code blocks and inline code are ignored.
@@ -37,17 +55,8 @@ List<WikiLink> extractWikiLinks(String text) {
   final code = findCodeRanges(text);
   for (final m in _wikiLink.allMatches(text)) {
     if (isInsideAny(code, m.start)) continue;
-    final target = m.group(1)!.trim();
-    if (target.isEmpty) continue;
-    final rawAlias = m.group(2)?.trim();
-    links.add(
-      WikiLink(
-        target: target,
-        alias: (rawAlias == null || rawAlias.isEmpty) ? null : rawAlias,
-        start: m.start,
-        end: m.end,
-      ),
-    );
+    final link = _fromMatch(m);
+    if (link != null) links.add(link);
   }
   return links;
 }

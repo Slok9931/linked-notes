@@ -159,10 +159,19 @@ class ForceLayout {
     final n = nodeCount;
     for (var i = 0; i < n; i++) {
       for (var j = i + 1; j < n; j++) {
-        final dx = xs[i] - xs[j];
-        final dy = ys[i] - ys[j];
+        var dx = xs[i] - xs[j];
+        var dy = ys[i] - ys[j];
         var d2 = dx * dx + dy * dy;
-        if (d2 < 1) d2 = 1;
+        if (d2 == 0) {
+          // Exactly coincident: push apart along a deterministic direction
+          // so the pair can never get stuck on top of each other.
+          final angle = (i * 31 + j * 17) * 0.7;
+          dx = math.cos(angle);
+          dy = math.sin(angle);
+          d2 = 1;
+        } else if (d2 < 1) {
+          d2 = 1;
+        }
         final dist = math.sqrt(d2);
         final f = config.repulsion / d2;
         final fx = f * dx / dist;

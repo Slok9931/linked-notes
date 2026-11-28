@@ -121,5 +121,32 @@ void main() {
       l.reheat();
       expect(l.isSettled, isFalse);
     });
+
+    test('positions can seed the next layout', () {
+      final first = ForceLayout(chain(6))..run();
+      final bigger = ForceLayout(chain(7), initialPositions: first.positions);
+      for (var i = 0; i < 6; i++) {
+        expect(bigger.xs[i], first.xs[i]);
+        expect(bigger.ys[i], first.ys[i]);
+      }
+      // The new node starts near its only neighbour (node 5).
+      expect(dist(bigger, 5, 6), lessThan(bigger.config.springLength));
+    });
+
+    test('nodes starting at exactly the same point are pushed apart', () {
+      final g = chain(4);
+      final l = ForceLayout(
+        g,
+        initialPositions: {for (final n in g.nodes) n.id: (0.0, 0.0)},
+      );
+      for (var i = 0; i < 50; i++) {
+        l.step();
+      }
+      expect(allFinite(l), isTrue);
+      l.reheat(1);
+      l.run();
+      expect(dist(l, 0, 1), greaterThan(10));
+      expect(dist(l, 1, 2), greaterThan(10));
+    });
   });
 }

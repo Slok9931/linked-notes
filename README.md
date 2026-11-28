@@ -42,3 +42,41 @@ and explore your notes as an interactive force-directed graph.
 | Notes | Note + backlinks | Graph |
 | --- | --- | --- |
 | _coming soon_ | _coming soon_ | _coming soon_ |
+
+## Architecture
+
+```
+lib/
+  core/    pure Dart - no Flutter imports, fully unit-tested
+    models/    Note
+    markdown/  AST, inline + block parser, checkbox toggling
+    links/     wikilink extraction, LinkIndex (backlinks), link rewriting
+    tags/      #tag parsing, nested tag helpers, tag tree
+    search/    tokenizer, inverted index (BM25), snippets, fuzzy matcher
+    graph/     graph model, local subgraph, force-directed layout
+    editing/   undo/redo stack, text edit operations
+    export/    front matter, note <-> .md codec, safe file names
+    text/      spans, code ranges, excerpts, previews, dates
+  data/    repositories and stores (JSON files, in-memory, .md archive)
+  state/   ChangeNotifier controllers (notes, settings)
+  ui/      screens, widgets, graph painter, theme
+  main.dart
+```
+
+Layers only depend downwards: `ui -> state -> data -> core`. State management
+is plain `ChangeNotifier` exposed through `InheritedNotifier` scopes
+(`NotesScope`, `SettingsScope`); no state-management package is used.
+See [docs/architecture.md](docs/architecture.md) for the data flow and the
+reasoning behind the main decisions.
+
+### Dependencies
+
+| Package | Why |
+| --- | --- |
+| Flutter SDK | UI |
+| `path_provider` | locate the app documents directory (used only in `main.dart`) |
+| `flutter_test` (dev) | tests |
+
+Everything else - markdown, search, graph layout, front matter, fuzzy
+matching - is implemented in this repository.
+

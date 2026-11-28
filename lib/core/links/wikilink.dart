@@ -1,3 +1,6 @@
+import 'package:linked_notes/core/text/code_ranges.dart';
+import 'package:linked_notes/core/text/span.dart';
+
 /// A `[[Target]]` or `[[Target|alias]]` reference found in a note body.
 class WikiLink {
   const WikiLink({
@@ -27,9 +30,13 @@ class WikiLink {
 final RegExp _wikiLink = RegExp(r'\[\[([^\[\]\n|]+?)(?:\|([^\[\]\n]*))?\]\]');
 
 /// Extracts all wikilinks from [text] in document order.
+///
+/// Links inside fenced code blocks and inline code are ignored.
 List<WikiLink> extractWikiLinks(String text) {
   final links = <WikiLink>[];
+  final code = findCodeRanges(text);
   for (final m in _wikiLink.allMatches(text)) {
+    if (isInsideAny(code, m.start)) continue;
     final target = m.group(1)!.trim();
     if (target.isEmpty) continue;
     final rawAlias = m.group(2)?.trim();

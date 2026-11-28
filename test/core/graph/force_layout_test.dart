@@ -148,5 +148,21 @@ void main() {
       expect(dist(l, 0, 1), greaterThan(10));
       expect(dist(l, 1, 2), greaterThan(10));
     });
+
+    test('a pinned node stays put while others move around it', () {
+      final l = ForceLayout(chain(5));
+      l.pin(2, 500, -300);
+      l.run();
+      expect(l.xs[2], 500);
+      expect(l.ys[2], -300);
+      expect(l.isPinned(2), isTrue);
+      // Neighbours are pulled towards the pinned node.
+      expect(dist(l, 1, 2), lessThan(l.config.springLength * 2.5));
+      l.unpin(2);
+      l.reheat(1);
+      l.run();
+      expect(l.isPinned(2), isFalse);
+      expect(allFinite(l), isTrue);
+    });
   });
 }

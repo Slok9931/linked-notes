@@ -84,6 +84,7 @@ class ForceLayout {
   final List<double> _vy;
   final List<double> _fx;
   final List<double> _fy;
+  final Set<int> _pinned = <int>{};
   late final List<int> _edgeSources;
   late final List<int> _edgeTargets;
 
@@ -94,6 +95,20 @@ class ForceLayout {
 
   /// True once the layout has cooled down; further steps barely move nodes.
   bool get isSettled => alpha < config.alphaMin;
+
+  /// Holds node [i] at ([x], [y]) while it is dragged. Other nodes keep
+  /// reacting to it. Call [unpin] to release it.
+  void pin(int i, double x, double y) {
+    _pinned.add(i);
+    xs[i] = x;
+    ys[i] = y;
+    _vx[i] = 0;
+    _vy[i] = 0;
+  }
+
+  void unpin(int i) => _pinned.remove(i);
+
+  bool isPinned(int i) => _pinned.contains(i);
 
   /// Makes the layout lively again (after a drag or when data changes).
   void reheat([double to = 0.5]) {
@@ -211,6 +226,7 @@ class ForceLayout {
   double _integrate() {
     var energy = 0.0;
     for (var i = 0; i < nodeCount; i++) {
+      if (_pinned.contains(i)) continue;
       var vx = (_vx[i] + _fx[i] * alpha) * config.damping;
       var vy = (_vy[i] + _fy[i] * alpha) * config.damping;
       final speed = math.sqrt(vx * vx + vy * vy);

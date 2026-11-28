@@ -68,4 +68,18 @@ void main() {
       expect(r.selectionStart, 0);
     });
   });
+
+  group('insertText', () {
+    test('replaces the selection and moves the cursor after the insert', () {
+      final r = insertText(const TextSnapshot('say hi now', 4, 6), '[[Note]]');
+      expect(r.text, 'say [[Note]] now');
+      expect(r.selectionStart, 12);
+      expect(r.hasSelection, isFalse);
+    });
+
+    test('inserts at a collapsed cursor', () {
+      final r = insertText(TextSnapshot.collapsed('ab', 1), '#');
+      expect(r.text, 'a#b');
+    });
+  });
 }

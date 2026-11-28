@@ -150,6 +150,16 @@ class ForceLayout {
     }
   }
 
+  Map<String, int>? _indexById;
+
+  /// Index of the node with [id] in [xs]/[ys], or null if absent.
+  int? indexOf(String id) {
+    final map = _indexById ??= <String, int>{
+      for (var i = 0; i < nodeCount; i++) graph.nodes[i].id: i,
+    };
+    return map[id];
+  }
+
   /// Current positions keyed by note id, e.g. to seed the next layout.
   Map<String, (double, double)> get positions => <String, (double, double)>{
     for (var i = 0; i < nodeCount; i++) graph.nodes[i].id: (xs[i], ys[i]),

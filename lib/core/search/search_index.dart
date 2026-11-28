@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:linked_notes/core/search/snippet.dart';
 import 'package:linked_notes/core/search/tokenizer.dart';
 import 'package:linked_notes/core/tags/tag_parser.dart';
 import 'package:linked_notes/core/text/normalize.dart';
@@ -23,10 +24,25 @@ class SearchDocument {
 
 /// One ranked search result.
 class SearchHit {
-  const SearchHit({required this.noteId, required this.score});
+  const SearchHit({
+    required this.noteId,
+    required this.score,
+    this.title = const Snippet.plain(''),
+    this.snippet = const Snippet.plain(''),
+    this.titleMatched = false,
+  });
 
   final String noteId;
   final double score;
+
+  /// The note title with matching words highlighted.
+  final Snippet title;
+
+  /// A body excerpt around the first match, with highlights.
+  final Snippet snippet;
+
+  /// Whether the query matched the title.
+  final bool titleMatched;
 }
 
 class _Posting {
@@ -110,18 +126,27 @@ class SearchIndex {
   }) {
     final filters = tags.map(normalizeTag).where((t) => t.isNotEmpty).toSet();
     final terms = tokenize(query);
+    final prefixLast = !RegExp(r'\s$').hasMatch(query);
     if (terms.isEmpty) {
       if (filters.isEmpty) return const <SearchHit>[];
       final all = <SearchHit>[
         for (final d in _docs.values)
           if (_matchesTags(d.doc, filters))
-            SearchHit(noteId: d.doc.id, score: 0),
+            SearchHit(
+              noteId: d.doc.id,
+              score: 0,
+              title: Snippet.plain(d.doc.title),
+              snippet: buildSnippet(
+                d.doc.body,
+                const <String>[],
+                prefixLast: false,
+              ),
+            ),
       ]..sort(_byScore);
       return all.length > limit ? all.sublist(0, limit) : all;
     }
     final total = _docs.length;
     final avgLength = _averageBodyLength();
-    final prefixLast = !RegExp(r'\s$').hasMatch(query);
 
     Map<String, double>? scores;
     for (var i = 0; i < terms.length; i++) {
@@ -148,9 +173,11 @@ class SearchIndex {
     final hits = <SearchHit>[
       for (final e in scores!.entries)
         if (_matchesTags(_docs[e.key]!.doc, filters))
-          SearchHit(
-            noteId: e.key,
-            score: e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
+          _makeHit(
+            _docs[e.key]!.doc,
+            e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
+            terms,
+            prefixLast,
           ),
     ]..sort(_byScore);
     return hits.length > limit ? hits.sublist(0, limit) : hits;
@@ -190,6 +217,22 @@ class SearchIndex {
       }
     }
     return out;
+  }
+
+  SearchHit _makeHit(
+    SearchDocument doc,
+    double score,
+    List<String> terms,
+    bool prefixLast,
+  ) {
+    final title = highlightText(doc.title, terms, prefixLast);
+    return SearchHit(
+      noteId: doc.id,
+      score: score,
+      title: title,
+      titleMatched: title.highlights.isNotEmpty,
+      snippet: buildSnippet(doc.body, terms, prefixLast: prefixLast),
+    );
   }
 
   bool _matchesTags(SearchDocument doc, Set<String> filters) {

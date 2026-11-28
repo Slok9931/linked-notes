@@ -47,8 +47,9 @@ class _GraphViewState extends State<GraphView>
   @override
   void initState() {
     super.initState();
-    _buildLayout(null);
+    // The ticker must exist before the first layout wakes it up.
     _ticker = createTicker(_onTick)..start();
+    _buildLayout(null);
   }
 
   @override

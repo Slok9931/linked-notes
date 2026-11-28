@@ -12,10 +12,8 @@ List<Span> findCodeRanges(String text) {
 
   while (offset <= text.length) {
     var lineEnd = text.indexOf('\n', offset);
-    final hasNewline = lineEnd != -1;
-    if (!hasNewline) lineEnd = text.length;
+    if (lineEnd == -1) lineEnd = text.length;
     final line = text.substring(offset, lineEnd);
-    final nextOffset = hasNewline ? lineEnd + 1 : lineEnd + 1;
 
     final match = _fence.firstMatch(line);
     if (openFence == null) {
@@ -32,7 +30,8 @@ List<Span> findCodeRanges(String text) {
       spans.add(Span(fenceStart, lineEnd));
       openFence = null;
     }
-    offset = nextOffset;
+    // Step past the newline (or past the end for the final line).
+    offset = lineEnd + 1;
   }
   if (openFence != null) {
     spans.add(Span(fenceStart, text.length));

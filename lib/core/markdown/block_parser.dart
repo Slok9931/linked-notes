@@ -4,6 +4,8 @@ import 'package:linked_notes/core/markdown/inline_parser.dart';
 final RegExp _fenceOpen = RegExp(r'^ {0,3}(`{3,}|~{3,})[ \t]*([^`\s]*)');
 final RegExp _listItem = RegExp(r'^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$');
 final RegExp _task = RegExp(r'^\[([ xX])\][ \t]+(.*)$');
+final RegExp _rule = RegExp(r'^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$');
+final RegExp _quote = RegExp(r'^ {0,3}>[ ]?(.*)$');
 final RegExp _heading = RegExp(
   r'^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$',
 );
@@ -17,6 +19,22 @@ List<Block> parseMarkdown(String source) {
     final line = lines[i];
     if (line.trim().isEmpty) {
       i++;
+      continue;
+    }
+    if (_rule.hasMatch(line)) {
+      blocks.add(const RuleBlock());
+      i++;
+      continue;
+    }
+    if (_quote.hasMatch(line)) {
+      final quoted = <String>[];
+      while (i < lines.length) {
+        final q = _quote.firstMatch(lines[i]);
+        if (q == null) break;
+        quoted.add(q.group(1)!);
+        i++;
+      }
+      blocks.add(BlockquoteBlock(parseMarkdown(quoted.join('\n'))));
       continue;
     }
     final fence = _fenceOpen.firstMatch(line);
@@ -44,6 +62,8 @@ List<Block> parseMarkdown(String source) {
         lines[i].trim().isNotEmpty &&
         _heading.firstMatch(lines[i]) == null &&
         _fenceOpen.firstMatch(lines[i]) == null &&
+        !_rule.hasMatch(lines[i]) &&
+        !_quote.hasMatch(lines[i]) &&
         !_listItem.hasMatch(lines[i])) {
       paragraph.add(lines[i].trim());
       i++;

@@ -99,6 +99,7 @@ class BacklinksPanel extends StatelessWidget {
                   trailing: TextButton(
                     onPressed: () async {
                       final note = await controller.createFromLink(target);
+                      if (!context.mounted) return;
                       onOpenNote(note.id);
                     },
                     child: const Text('Create'),

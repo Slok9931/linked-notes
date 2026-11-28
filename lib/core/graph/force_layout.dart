@@ -51,6 +51,7 @@ class ForceLayout {
     this.graph, {
     this.config = const ForceLayoutConfig(),
     int seed = 42,
+    Map<String, (double, double)>? initialPositions,
   }) : xs = List<double>.filled(graph.nodes.length, 0),
        ys = List<double>.filled(graph.nodes.length, 0),
        _vx = List<double>.filled(graph.nodes.length, 0),
@@ -69,7 +70,7 @@ class ForceLayout {
       _edgeSources.add(s);
       _edgeTargets.add(t);
     }
-    _initialisePositions(seed);
+    _initialisePositions(seed, initialPositions ?? const {});
   }
 
   final GraphData graph;
@@ -100,16 +101,44 @@ class ForceLayout {
   }
 
   /// Spreads nodes on a deterministic sunflower spiral with a little jitter.
-  void _initialisePositions(int seed) {
+  ///
+  /// Nodes present in [initial] keep their old position; new nodes that are
+  /// linked to positioned ones start near them, so the graph does not jump
+  /// when notes are added.
+  void _initialisePositions(int seed, Map<String, (double, double)> initial) {
     final random = math.Random(seed);
     const golden = 2.399963229728653;
+    final placed = List<bool>.filled(nodeCount, false);
     for (var i = 0; i < nodeCount; i++) {
+      final known = initial[graph.nodes[i].id];
+      if (known != null) {
+        xs[i] = known.$1;
+        ys[i] = known.$2;
+        placed[i] = true;
+        continue;
+      }
       final r = config.springLength * 0.7 * math.sqrt(i + 0.5);
       final a = i * golden;
       xs[i] = r * math.cos(a) + (random.nextDouble() - 0.5) * 4;
       ys[i] = r * math.sin(a) + (random.nextDouble() - 0.5) * 4;
     }
+    if (initial.isEmpty) return;
+    for (var k = 0; k < _edgeSources.length; k++) {
+      final s = _edgeSources[k];
+      final t = _edgeTargets[k];
+      if (placed[s] == placed[t]) continue;
+      final fixed = placed[s] ? s : t;
+      final moved = placed[s] ? t : s;
+      final spread = config.springLength * 0.5;
+      xs[moved] = xs[fixed] + (random.nextDouble() - 0.5) * spread;
+      ys[moved] = ys[fixed] + (random.nextDouble() - 0.5) * spread;
+    }
   }
+
+  /// Current positions keyed by note id, e.g. to seed the next layout.
+  Map<String, (double, double)> get positions => <String, (double, double)>{
+    for (var i = 0; i < nodeCount; i++) graph.nodes[i].id: (xs[i], ys[i]),
+  };
 
   /// Advances the simulation one step and returns the kinetic energy.
   double step() {

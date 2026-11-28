@@ -41,7 +41,7 @@ void main() {
       notes,
     );
     expect(exported.count, 2);
-    expect(exported.fileNames, ['First "note".md', 'Second.md']);
+    expect(exported.fileNames, ['First note.md', 'Second.md']);
 
     final imported = await archive.importFrom(Directory('${dir.path}/out'));
     expect(imported.skippedFiles, isEmpty);

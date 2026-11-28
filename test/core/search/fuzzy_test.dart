@@ -26,8 +26,8 @@ void main() {
     });
 
     test('prefers consecutive runs over scattered characters', () {
-      final tight = fuzzyMatch('note', 'a note b')!;
-      final loose = fuzzyMatch('note', 'n-o-t-e')!;
+      final tight = fuzzyMatch('note', 'xnotex')!;
+      final loose = fuzzyMatch('note', 'xnxoxtxe')!;
       expect(tight.score, greaterThan(loose.score));
     });
 

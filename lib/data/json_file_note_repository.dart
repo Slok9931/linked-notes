@@ -13,17 +13,54 @@ class JsonFileNoteRepository extends NoteRepository {
 
   final Directory directory;
 
+  final List<String> _skipped = <String>[];
+
+  /// Paths of files that could not be read during the last [loadAll].
+  List<String> get skippedFiles => List<String>.unmodifiable(_skipped);
+
   File _fileFor(String id) =>
-      File.fromUri(directory.uri.resolve('${Uri.encodeComponent(id)}.json'));
+      File('${directory.path}${Platform.pathSeparator}${_encodeId(id)}.json');
+
+  /// Percent-encodes everything except `[A-Za-z0-9._-]` so any id maps to a
+  /// valid file name on every platform.
+  static String _encodeId(String id) {
+    final out = StringBuffer();
+    for (final byte in utf8.encode(id)) {
+      final c = byte;
+      final safe =
+          (c >= 0x30 && c <= 0x39) ||
+          (c >= 0x41 && c <= 0x5A) ||
+          (c >= 0x61 && c <= 0x7A) ||
+          c == 0x2E ||
+          c == 0x5F ||
+          c == 0x2D;
+      out.write(
+        safe
+            ? String.fromCharCode(c)
+            : '%${c.toRadixString(16).toUpperCase().padLeft(2, '0')}',
+      );
+    }
+    return out.toString();
+  }
 
   @override
   Future<List<Note>> loadAll() async {
     await directory.create(recursive: true);
+    _skipped.clear();
     final notes = <Note>[];
     await for (final entity in directory.list()) {
       if (entity is! File || !entity.path.endsWith('.json')) continue;
-      final decoded = jsonDecode(await entity.readAsString());
-      notes.add(Note.fromJson((decoded as Map<String, dynamic>).cast()));
+      try {
+        final decoded = jsonDecode(await entity.readAsString());
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Expected a JSON object.');
+        }
+        notes.add(Note.fromJson(decoded.cast<String, Object?>()));
+      } on FormatException {
+        _skipped.add(entity.path);
+      } on FileSystemException {
+        _skipped.add(entity.path);
+      }
     }
     return notes;
   }

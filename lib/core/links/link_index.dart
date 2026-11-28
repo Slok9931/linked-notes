@@ -75,6 +75,33 @@ class LinkIndex {
   /// Ids of notes that [noteId] links to (resolved, unique, no self-links).
   List<String> outgoing(String noteId) => _outgoing[noteId] ?? const <String>[];
 
+  /// Unresolved link targets across all notes, with the number of notes that
+  /// reference each. Keys keep the spelling of the first occurrence.
+  Map<String, int> unresolvedTargets() {
+    final counts = <String, int>{};
+    final spelling = <String, String>{};
+    for (final entry in _links.entries) {
+      final seen = <String>{};
+      for (final l in entry.value) {
+        final key = normalizeTitle(l.target);
+        if (isResolved(l.target) || !seen.add(key)) continue;
+        final name = spelling.putIfAbsent(key, () => l.target);
+        counts[name] = (counts[name] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
+  /// Distinct unresolved targets referenced by one note, in document order.
+  List<String> unresolvedIn(String noteId) {
+    final seen = <String>{};
+    return <String>[
+      for (final l in linksIn(noteId))
+        if (!isResolved(l.target) && seen.add(normalizeTitle(l.target)))
+          l.target,
+    ];
+  }
+
   /// Raw wikilinks found in a note, including unresolved ones.
   List<WikiLink> linksIn(String noteId) => _links[noteId] ?? const <WikiLink>[];
 

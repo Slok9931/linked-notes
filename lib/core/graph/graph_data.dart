@@ -63,4 +63,38 @@ class GraphData {
     for (final e in edges)
       if (e.source == id) e.target else if (e.target == id) e.source,
   };
+
+  /// The sub-graph within [hops] links of [centerId] (breadth-first,
+  /// ignoring edge direction). Node degrees keep their full-graph values so
+  /// node sizes stay comparable. Returns an empty graph for unknown ids.
+  GraphData localSubgraph(String centerId, int hops) {
+    if (!contains(centerId) || hops < 0) return GraphData(const [], const []);
+    final adjacency = <String, Set<String>>{};
+    for (final e in edges) {
+      adjacency.putIfAbsent(e.source, () => <String>{}).add(e.target);
+      adjacency.putIfAbsent(e.target, () => <String>{}).add(e.source);
+    }
+    final depth = <String, int>{centerId: 0};
+    final queue = <String>[centerId];
+    for (var head = 0; head < queue.length; head++) {
+      final current = queue[head];
+      final d = depth[current]!;
+      if (d >= hops) continue;
+      for (final next in adjacency[current] ?? const <String>{}) {
+        if (depth.containsKey(next)) continue;
+        depth[next] = d + 1;
+        queue.add(next);
+      }
+    }
+    return GraphData(
+      <GraphNode>[
+        for (final n in nodes)
+          if (depth.containsKey(n.id)) n,
+      ],
+      <GraphEdge>[
+        for (final e in edges)
+          if (depth.containsKey(e.source) && depth.containsKey(e.target)) e,
+      ],
+    );
+  }
 }

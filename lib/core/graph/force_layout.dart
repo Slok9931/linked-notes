@@ -62,6 +62,8 @@ class ForceLayout {
   final List<double> _vy;
   final List<double> _fx;
   final List<double> _fy;
+  late final List<int> _edgeSources;
+  late final List<int> _edgeTargets;
 
   int get nodeCount => graph.nodes.length;
 
@@ -85,6 +87,8 @@ class ForceLayout {
       _fy[i] = 0;
     }
     _applyRepulsion();
+    _applySprings();
+    _applyGravity();
     return _integrate();
   }
 
@@ -105,6 +109,30 @@ class ForceLayout {
         _fx[j] -= fx;
         _fy[j] -= fy;
       }
+    }
+  }
+
+  void _applySprings() {
+    for (var k = 0; k < _edgeSources.length; k++) {
+      final s = _edgeSources[k];
+      final t = _edgeTargets[k];
+      final dx = xs[t] - xs[s];
+      final dy = ys[t] - ys[s];
+      final dist = math.max(1.0, math.sqrt(dx * dx + dy * dy));
+      final f = config.springStiffness * (dist - config.springLength);
+      final fx = f * dx / dist;
+      final fy = f * dy / dist;
+      _fx[s] += fx;
+      _fy[s] += fy;
+      _fx[t] -= fx;
+      _fy[t] -= fy;
+    }
+  }
+
+  void _applyGravity() {
+    for (var i = 0; i < nodeCount; i++) {
+      _fx[i] -= config.gravity * xs[i];
+      _fy[i] -= config.gravity * ys[i];
     }
   }
 

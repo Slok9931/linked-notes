@@ -88,7 +88,7 @@ void main() {
     final env = await pumpApp(tester, notes: [makeNote('a', 'Alpha', 'x')]);
     await tester.tap(find.text('Alpha'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(PopupMenuButton<Object?>).last);
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();

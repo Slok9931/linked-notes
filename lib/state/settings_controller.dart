@@ -22,4 +22,12 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
     await _store.save(_settings);
   }
+
+  /// Remembers that the welcome notes were created so they never return.
+  Future<void> markWelcomeSeeded() async {
+    if (_settings.welcomeSeeded) return;
+    _settings = _settings.copyWith(welcomeSeeded: true);
+    notifyListeners();
+    await _store.save(_settings);
+  }
 }

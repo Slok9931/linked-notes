@@ -18,4 +18,14 @@ void main() {
     expect(notified, 1);
     expect((await store.load()).theme, ThemeChoice.light);
   });
+
+  test('welcome seeding flag is persisted once', () async {
+    final store = MemorySettingsStore();
+    final c = SettingsController(store);
+    await c.load();
+    expect(c.settings.welcomeSeeded, isFalse);
+    await c.markWelcomeSeeded();
+    expect(c.settings.welcomeSeeded, isTrue);
+    expect((await store.load()).welcomeSeeded, isTrue);
+  });
 }

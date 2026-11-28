@@ -5,6 +5,7 @@ import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/navigation.dart';
 import 'package:linked_notes/ui/note_actions.dart';
 import 'package:linked_notes/ui/widgets/note_tile.dart';
+import 'package:linked_notes/ui/widgets/save_error_banner.dart';
 
 enum _TileAction { pin, rename, delete }
 
@@ -115,37 +116,44 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: !controller.isLoaded
-          ? const Center(child: CircularProgressIndicator())
-          : notes.isEmpty
-          ? _EmptyState(onCreate: () => _createNote(context))
-          : ListView.builder(
-              itemCount: notes.length,
-              itemBuilder: (context, index) {
-                final note = notes[index];
-                return NoteTile(
-                  note: note,
-                  onTap: () => openNote(context, note.id),
-                  trailing: PopupMenuButton<_TileAction>(
-                    onSelected: (a) => _onTileAction(context, note, a),
-                    itemBuilder: (_) => <PopupMenuEntry<_TileAction>>[
-                      PopupMenuItem<_TileAction>(
-                        value: _TileAction.pin,
-                        child: Text(note.pinned ? 'Unpin' : 'Pin'),
-                      ),
-                      const PopupMenuItem<_TileAction>(
-                        value: _TileAction.rename,
-                        child: Text('Rename'),
-                      ),
-                      const PopupMenuItem<_TileAction>(
-                        value: _TileAction.delete,
-                        child: Text('Delete'),
-                      ),
-                    ],
+      body: Column(
+        children: <Widget>[
+          const SaveErrorBanner(),
+          Expanded(
+            child: !controller.isLoaded
+                ? const Center(child: CircularProgressIndicator())
+                : notes.isEmpty
+                ? _EmptyState(onCreate: () => _createNote(context))
+                : ListView.builder(
+                    itemCount: notes.length,
+                    itemBuilder: (context, index) {
+                      final note = notes[index];
+                      return NoteTile(
+                        note: note,
+                        onTap: () => openNote(context, note.id),
+                        trailing: PopupMenuButton<_TileAction>(
+                          onSelected: (a) => _onTileAction(context, note, a),
+                          itemBuilder: (_) => <PopupMenuEntry<_TileAction>>[
+                            PopupMenuItem<_TileAction>(
+                              value: _TileAction.pin,
+                              child: Text(note.pinned ? 'Unpin' : 'Pin'),
+                            ),
+                            const PopupMenuItem<_TileAction>(
+                              value: _TileAction.rename,
+                              child: Text('Rename'),
+                            ),
+                            const PopupMenuItem<_TileAction>(
+                              value: _TileAction.delete,
+                              child: Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createNote(context),
         icon: const Icon(Icons.add),

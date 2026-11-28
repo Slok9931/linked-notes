@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:linked_notes/core/links/link_rewriter.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/core/tags/tag_parser.dart';
 import 'package:linked_notes/core/text/normalize.dart';
@@ -133,5 +134,35 @@ class NotesController extends ChangeNotifier {
     await _put(
       note.copyWith(tags: cleaned.toList(), updatedAt: _now().toUtc()),
     );
+  }
+
+  /// Renames a note and rewrites `[[wikilinks]]` in every note that pointed
+  /// at the old title so no links break.
+  Future<RenameResult> rename(String id, String newTitle) async {
+    final note = _notes[id];
+    final title = newTitle.trim();
+    if (note == null || title.isEmpty) return RenameResult.empty;
+    if (title == note.title) return RenameResult.unchanged;
+    final clash = _notes.values.any(
+      (n) => n.id != id && normalizeTitle(n.title) == normalizeTitle(title),
+    );
+    if (clash) return RenameResult.duplicate;
+
+    final now = _now().toUtc();
+    final changed = <Note>[];
+    for (final other in _notes.values) {
+      final body = rewriteWikiLinks(other.body, note.title, title);
+      if (other.id == id) {
+        changed.add(other.copyWith(title: title, body: body, updatedAt: now));
+      } else if (body != other.body) {
+        changed.add(other.copyWith(body: body, updatedAt: now));
+      }
+    }
+    for (final n in changed) {
+      _notes[n.id] = n;
+    }
+    notifyListeners();
+    await _persist(() => _repository.saveAll(changed));
+    return RenameResult.renamed;
   }
 }

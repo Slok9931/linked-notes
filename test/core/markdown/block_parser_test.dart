@@ -75,6 +75,14 @@ void main() {
       expect(list.items.map((e) => e.depth), [0, 1, 2]);
     });
 
+    test('4-space and tab indents map to consecutive depths', () {
+      final list =
+          parseMarkdown('- a\n    - b\n        - c\n- d').single as ListBlock;
+      expect(list.items.map((e) => e.depth), [0, 1, 2, 0]);
+      final tabbed = parseMarkdown('- a\n\t- b').single as ListBlock;
+      expect(tabbed.items.map((e) => e.depth), [0, 1]);
+    });
+
     test('list item content is parsed inline', () {
       final list = parseMarkdown('- see [[A]]').single as ListBlock;
       expect(list.items.single.children.last, isA<WikiLinkInline>());

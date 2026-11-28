@@ -105,6 +105,8 @@ int _readList(List<String> lines, int start, List<Block> out) {
   final first = _listItem.firstMatch(lines[start])!;
   final ordered = RegExp(r'^\d').hasMatch(first.group(2)!);
   var i = start;
+  // Indent widths of the currently open nesting levels.
+  final indents = <int>[];
   while (i < lines.length) {
     var probe = i;
     while (probe < lines.length && lines[probe].trim().isEmpty) {
@@ -123,9 +125,13 @@ int _readList(List<String> lines, int start, List<Block> out) {
       checked = task.group(1) != ' ';
       content = task.group(2)!;
     }
+    while (indents.isNotEmpty && indents.last > indent) {
+      indents.removeLast();
+    }
+    if (indents.isEmpty || indents.last < indent) indents.add(indent);
     items.add(
       ListItem(
-        depth: indent ~/ 2,
+        depth: indents.length - 1,
         number: RegExp(r'^\d').hasMatch(marker)
             ? int.parse(marker.substring(0, marker.length - 1))
             : null,

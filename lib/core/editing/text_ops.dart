@@ -105,3 +105,12 @@ TextSnapshot toggleLinePrefix(TextSnapshot s, String prefix) {
   final newEnd = s.hasSelection ? clamp(s.selectionEnd + totalDelta) : newStart;
   return TextSnapshot(out, newStart, newEnd < newStart ? newStart : newEnd);
 }
+
+/// Replaces the selection with [insert] and puts the cursor after it.
+TextSnapshot insertText(TextSnapshot s, String insert) {
+  final out =
+      s.text.substring(0, s.selectionStart) +
+      insert +
+      s.text.substring(s.selectionEnd);
+  return TextSnapshot.collapsed(out, s.selectionStart + insert.length);
+}

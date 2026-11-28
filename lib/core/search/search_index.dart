@@ -37,6 +37,7 @@ class _Posting {
 const double _k1 = 1.2;
 const double _b = 0.75;
 const double _titleWeight = 3;
+const double _prefixWeight = 0.6;
 
 class _Doc {
   _Doc(this.doc, this.bodyLength);
@@ -56,6 +57,7 @@ class SearchIndex {
   /// Adds or replaces a document.
   void upsert(SearchDocument doc) {
     remove(doc.id);
+    _sortedTerms = null;
     final bodyTokens = tokenize(doc.body);
     _docs[doc.id] = _Doc(doc, bodyTokens.length);
     for (final term in tokenize(doc.title)) {
@@ -69,6 +71,7 @@ class SearchIndex {
   void remove(String id) {
     final existing = _docs.remove(id);
     if (existing == null) return;
+    _sortedTerms = null;
     final terms = <String>{
       ...tokenize(existing.doc.title),
       ...tokenize(existing.doc.body),
@@ -84,6 +87,7 @@ class SearchIndex {
   void clear() {
     _postings.clear();
     _docs.clear();
+    _sortedTerms = null;
   }
 
   _Posting _posting(String term, String id) => _postings
@@ -91,42 +95,101 @@ class SearchIndex {
       .putIfAbsent(id, _Posting.new);
 
   /// Returns documents containing every query term, best first.
+  ///
+  /// The last term is matched as a prefix unless the query ends in
+  /// whitespace, which makes the index usable for search-as-you-type.
   List<SearchHit> search(String query, {int limit = 50}) {
     final terms = tokenize(query);
     if (terms.isEmpty) return const <SearchHit>[];
     final total = _docs.length;
     final avgLength = _averageBodyLength();
-    final scores = <String, double>{};
-    var first = true;
-    for (final term in terms) {
-      final postings = _postings[term] ?? const <String, _Posting>{};
-      final df = postings.length;
-      final idf = math.log(1 + (total - df + 0.5) / (df + 0.5));
-      final next = <String, double>{};
-      for (final entry in postings.entries) {
-        if (!first && !scores.containsKey(entry.key)) continue;
-        final p = entry.value;
-        final length = _docs[entry.key]!.bodyLength;
-        final norm = _k1 * (1 - _b + _b * length / avgLength);
-        final body = p.bodyCount * (_k1 + 1) / (p.bodyCount + norm);
-        final title = p.titleCount * (_k1 + 1) / (p.titleCount + _k1);
-        next[entry.key] =
-            (scores[entry.key] ?? 0) + idf * (body + _titleWeight * title);
+    final prefixLast = !RegExp(r'\s$').hasMatch(query);
+
+    Map<String, double>? scores;
+    for (var i = 0; i < terms.length; i++) {
+      final termScores = _scoreTerm(
+        terms[i],
+        prefix: prefixLast && i == terms.length - 1,
+        total: total,
+        avgLength: avgLength,
+      );
+      if (scores == null) {
+        scores = termScores;
+      } else {
+        final previous = scores;
+        scores = <String, double>{
+          for (final e in previous.entries)
+            if (termScores.containsKey(e.key))
+              e.key: e.value + termScores[e.key]!,
+        };
       }
-      scores
-        ..clear()
-        ..addAll(next);
-      first = false;
+      if (scores.isEmpty) return const <SearchHit>[];
     }
+
     final phrase = terms.join(' ');
     final hits = <SearchHit>[
-      for (final e in scores.entries)
+      for (final e in scores!.entries)
         SearchHit(
           noteId: e.key,
           score: e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
         ),
     ]..sort(_byScore);
     return hits.length > limit ? hits.sublist(0, limit) : hits;
+  }
+
+  /// Scores every document for one query term. Exact matches count fully;
+  /// prefix expansions count for less. A document keeps its best score.
+  Map<String, double> _scoreTerm(
+    String term, {
+    required bool prefix,
+    required int total,
+    required double avgLength,
+  }) {
+    final out = <String, double>{};
+
+    void accumulate(String indexed, double weight) {
+      final postings = _postings[indexed];
+      if (postings == null) return;
+      final df = postings.length;
+      final idf = math.log(1 + (total - df + 0.5) / (df + 0.5));
+      for (final entry in postings.entries) {
+        final p = entry.value;
+        final length = _docs[entry.key]!.bodyLength;
+        final norm = _k1 * (1 - _b + _b * length / avgLength);
+        final body = p.bodyCount * (_k1 + 1) / (p.bodyCount + norm);
+        final title = p.titleCount * (_k1 + 1) / (p.titleCount + _k1);
+        final score = weight * idf * (body + _titleWeight * title);
+        final existing = out[entry.key];
+        if (existing == null || score > existing) out[entry.key] = score;
+      }
+    }
+
+    accumulate(term, 1);
+    if (prefix) {
+      for (final indexed in _termsWithPrefix(term)) {
+        if (indexed != term) accumulate(indexed, _prefixWeight);
+      }
+    }
+    return out;
+  }
+
+  List<String>? _sortedTerms;
+
+  Iterable<String> _termsWithPrefix(String prefix) sync* {
+    final sorted = _sortedTerms ??= (_postings.keys.toList()..sort());
+    var lo = 0;
+    var hi = sorted.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (sorted[mid].compareTo(prefix) < 0) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    for (var i = lo; i < sorted.length && sorted[i].startsWith(prefix); i++) {
+      yield sorted[i];
+    }
   }
 
   double _averageBodyLength() {

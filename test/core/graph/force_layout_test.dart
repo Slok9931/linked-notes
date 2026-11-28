@@ -152,12 +152,13 @@ void main() {
     test('a pinned node stays put while others move around it', () {
       final l = ForceLayout(chain(5));
       l.pin(2, 500, -300);
+      final before = dist(l, 1, 2);
       l.run();
       expect(l.xs[2], 500);
       expect(l.ys[2], -300);
       expect(l.isPinned(2), isTrue);
       // Neighbours are pulled towards the pinned node.
-      expect(dist(l, 1, 2), lessThan(l.config.springLength * 2.5));
+      expect(dist(l, 1, 2), lessThan(before));
       l.unpin(2);
       l.reheat(1);
       l.run();

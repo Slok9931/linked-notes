@@ -1,0 +1,105 @@
+import 'package:flutter/foundation.dart';
+import 'package:linked_notes/core/models/note.dart';
+import 'package:linked_notes/core/text/normalize.dart';
+import 'package:linked_notes/core/util/ids.dart';
+import 'package:linked_notes/data/note_repository.dart';
+
+/// Outcome of renaming a note.
+enum RenameResult { renamed, unchanged, empty, duplicate }
+
+/// Owns the notes in memory, persists changes through a [NoteRepository]
+/// and notifies the UI. Derived data (links, search, tags, graph) is
+/// exposed through getters that are added in later commits.
+class NotesController extends ChangeNotifier {
+  NotesController(
+    this._repository, {
+    DateTime Function()? clock,
+    String Function()? idGenerator,
+  }) : _now = clock ?? DateTime.now,
+       _newId = idGenerator ?? generateId;
+
+  final NoteRepository _repository;
+  final DateTime Function() _now;
+  final String Function() _newId;
+  final Map<String, Note> _notes = <String, Note>{};
+
+  bool _loaded = false;
+  String? _saveError;
+
+  bool get isLoaded => _loaded;
+
+  /// Message of the last failed save, cleared by the next successful one.
+  String? get saveError => _saveError;
+
+  int get noteCount => _notes.length;
+
+  Future<void> load() async {
+    final loaded = await _repository.loadAll();
+    _notes
+      ..clear()
+      ..addEntries(loaded.map((n) => MapEntry(n.id, n)));
+    _loaded = true;
+    notifyListeners();
+  }
+
+  /// All notes: pinned first, then most recently updated.
+  List<Note> get notes {
+    final list = _notes.values.toList()
+      ..sort((a, b) {
+        if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
+        final c = b.updatedAt.compareTo(a.updatedAt);
+        return c != 0
+            ? c
+            : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+      });
+    return list;
+  }
+
+  Note? byId(String id) => _notes[id];
+
+  /// Creates a note. A blank [title] becomes "Untitled"; clashes with an
+  /// existing title get a numeric suffix so titles stay unique.
+  Future<Note> createNote({String title = '', String body = ''}) async {
+    final now = _now().toUtc();
+    final note = Note(
+      id: _newId(),
+      title: _uniqueTitle(title.trim().isEmpty ? 'Untitled' : title.trim()),
+      body: body,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _put(note);
+    return note;
+  }
+
+  String _uniqueTitle(String base, {String? ignoreId}) {
+    bool taken(String t) => _notes.values.any(
+      (n) => n.id != ignoreId && normalizeTitle(n.title) == normalizeTitle(t),
+    );
+    if (!taken(base)) return base;
+    var n = 2;
+    while (taken('$base $n')) {
+      n++;
+    }
+    return '$base $n';
+  }
+
+  Future<void> _put(Note note) async {
+    _notes[note.id] = note;
+    notifyListeners();
+    await _persist(() => _repository.save(note));
+  }
+
+  Future<void> _persist(Future<void> Function() action) async {
+    try {
+      await action();
+      if (_saveError != null) {
+        _saveError = null;
+        notifyListeners();
+      }
+    } on Object catch (e) {
+      _saveError = e.toString();
+      notifyListeners();
+    }
+  }
+}

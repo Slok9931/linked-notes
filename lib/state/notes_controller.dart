@@ -1,7 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:linked_notes/core/graph/graph_data.dart';
+import 'package:linked_notes/core/links/link_index.dart';
 import 'package:linked_notes/core/links/link_rewriter.dart';
 import 'package:linked_notes/core/models/note.dart';
+import 'package:linked_notes/core/search/fuzzy.dart';
+import 'package:linked_notes/core/search/search_index.dart';
 import 'package:linked_notes/core/tags/tag_parser.dart';
+import 'package:linked_notes/core/tags/tag_tree.dart';
 import 'package:linked_notes/core/text/normalize.dart';
 import 'package:linked_notes/core/util/ids.dart';
 import 'package:linked_notes/data/note_repository.dart';
@@ -25,6 +30,12 @@ class NotesController extends ChangeNotifier {
   final String Function() _newId;
   final Map<String, Note> _notes = <String, Note>{};
 
+  final SearchIndex _search = SearchIndex();
+  final Set<String> _dirty = <String>{};
+  LinkIndex? _linkIndex;
+  GraphData? _graph;
+  Map<String, Set<String>>? _tagIndex;
+
   bool _loaded = false;
   String? _saveError;
 
@@ -40,6 +51,11 @@ class NotesController extends ChangeNotifier {
     _notes
       ..clear()
       ..addEntries(loaded.map((n) => MapEntry(n.id, n)));
+    _search.clear();
+    _dirty
+      ..clear()
+      ..addAll(_notes.keys);
+    _invalidate();
     _loaded = true;
     notifyListeners();
   }
@@ -88,6 +104,7 @@ class NotesController extends ChangeNotifier {
 
   Future<void> _put(Note note) async {
     _notes[note.id] = note;
+    _touch(note.id);
     notifyListeners();
     await _persist(() => _repository.save(note));
   }
@@ -114,6 +131,7 @@ class NotesController extends ChangeNotifier {
 
   Future<void> delete(String id) async {
     if (_notes.remove(id) == null) return;
+    _touch(id);
     notifyListeners();
     await _persist(() => _repository.delete(id));
   }
@@ -160,9 +178,91 @@ class NotesController extends ChangeNotifier {
     }
     for (final n in changed) {
       _notes[n.id] = n;
+      _touch(n.id);
     }
     notifyListeners();
     await _persist(() => _repository.saveAll(changed));
     return RenameResult.renamed;
+  }
+
+  // ---------------------------------------------------------------------
+  // Derived data. Everything below is computed lazily and cached until the
+  // next change.
+
+  void _touch(String id) {
+    _dirty.add(id);
+    _invalidate();
+  }
+
+  void _invalidate() {
+    _linkIndex = null;
+    _graph = null;
+    _tagIndex = null;
+  }
+
+  /// Resolved links, backlinks and unlinked mentions.
+  LinkIndex get links => _linkIndex ??= LinkIndex.build(_notes.values);
+
+  /// Explicit tags plus inline `#tags` of a note (normalised).
+  Set<String> tagsOf(Note note) => <String>{
+    for (final t in note.tags) normalizeTag(t),
+    ...extractTags(note.body),
+  }..removeWhere((t) => t.isEmpty);
+
+  /// Note ids grouped by tag.
+  Map<String, Set<String>> get noteIdsByTag {
+    return _tagIndex ??= () {
+      final map = <String, Set<String>>{};
+      for (final n in _notes.values) {
+        for (final t in tagsOf(n)) {
+          map.putIfAbsent(t, () => <String>{}).add(n.id);
+        }
+      }
+      return map;
+    }();
+  }
+
+  /// Hierarchical tag view for the tags screen.
+  List<TagNode> get tagTree => buildTagTree(noteIdsByTag);
+
+  /// The graph of all notes and their links.
+  GraphData get graph => _graph ??= GraphData.fromNotes(_notes.values, links);
+
+  void _syncSearch() {
+    for (final id in _dirty) {
+      final note = _notes[id];
+      if (note == null) {
+        _search.remove(id);
+      } else {
+        _search.upsert(
+          SearchDocument(
+            id: note.id,
+            title: note.title,
+            body: note.body,
+            updatedAt: note.updatedAt,
+            tags: tagsOf(note),
+          ),
+        );
+      }
+    }
+    _dirty.clear();
+  }
+
+  /// Full-text search with optional tag filters.
+  List<SearchHit> search(String query, {Set<String> tags = const <String>{}}) {
+    _syncSearch();
+    return _search.search(query, tags: tags);
+  }
+
+  /// Fuzzy title search for the quick switcher. An empty query lists the
+  /// notes in their default order.
+  List<FuzzyResult<Note>> quickSwitch(String query, {int limit = 30}) =>
+      fuzzyRank<Note>(query, notes, (n) => n.title, limit: limit);
+
+  /// Creates the note an unresolved `[[title]]` points at.
+  Future<Note> createFromLink(String title) {
+    final existing = links.resolve(title);
+    if (existing != null) return Future<Note>.value(existing);
+    return createNote(title: title);
   }
 }

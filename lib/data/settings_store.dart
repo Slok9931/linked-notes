@@ -6,7 +6,10 @@ enum ThemeChoice { system, light, dark }
 
 /// Persisted user preferences.
 class AppSettings {
-  const AppSettings({this.theme = ThemeChoice.system});
+  const AppSettings({
+    this.theme = ThemeChoice.system,
+    this.welcomeSeeded = false,
+  });
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
     final name = json['theme'];
@@ -15,15 +18,25 @@ class AppSettings {
         (t) => t.name == name,
         orElse: () => ThemeChoice.system,
       ),
+      welcomeSeeded: json['welcomeSeeded'] == true,
     );
   }
 
   final ThemeChoice theme;
 
-  AppSettings copyWith({ThemeChoice? theme}) =>
-      AppSettings(theme: theme ?? this.theme);
+  /// Whether the welcome notes were already created on first launch.
+  final bool welcomeSeeded;
 
-  Map<String, Object?> toJson() => <String, Object?>{'theme': theme.name};
+  AppSettings copyWith({ThemeChoice? theme, bool? welcomeSeeded}) =>
+      AppSettings(
+        theme: theme ?? this.theme,
+        welcomeSeeded: welcomeSeeded ?? this.welcomeSeeded,
+      );
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'theme': theme.name,
+    'welcomeSeeded': welcomeSeeded,
+  };
 }
 
 /// Storage abstraction for [AppSettings].

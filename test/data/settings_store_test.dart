@@ -21,8 +21,12 @@ void main() {
 
   test('save then load round-trips', () async {
     final store = JsonFileSettingsStore(File('${dir.path}/s/settings.json'));
-    await store.save(const AppSettings(theme: ThemeChoice.dark));
-    expect((await store.load()).theme, ThemeChoice.dark);
+    await store.save(
+      const AppSettings(theme: ThemeChoice.dark, welcomeSeeded: true),
+    );
+    final loaded = await store.load();
+    expect(loaded.theme, ThemeChoice.dark);
+    expect(loaded.welcomeSeeded, isTrue);
   });
 
   test('corrupt or unknown values fall back to defaults', () async {

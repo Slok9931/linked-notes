@@ -87,3 +87,18 @@ List<String> extractTags(String text) {
   }
   return out;
 }
+
+/// Returns the tag and every ancestor of a nested tag, shallowest first.
+///
+/// `project/app/ui` -> `[project, project/app, project/app/ui]`.
+List<String> tagAncestors(String tag) {
+  final parts = tag.split('/');
+  return <String>[
+    for (var i = 1; i <= parts.length; i++) parts.take(i).join('/'),
+  ];
+}
+
+/// True when [tag] equals [filter] or is nested beneath it.
+bool tagMatchesFilter(String tag, String filter) {
+  return tag == filter || tag.startsWith('$filter/');
+}

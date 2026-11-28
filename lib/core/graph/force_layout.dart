@@ -57,6 +57,18 @@ class ForceLayout {
        _vy = List<double>.filled(graph.nodes.length, 0),
        _fx = List<double>.filled(graph.nodes.length, 0),
        _fy = List<double>.filled(graph.nodes.length, 0) {
+    final index = <String, int>{
+      for (var i = 0; i < graph.nodes.length; i++) graph.nodes[i].id: i,
+    };
+    _edgeSources = <int>[];
+    _edgeTargets = <int>[];
+    for (final e in graph.edges) {
+      final s = index[e.source];
+      final t = index[e.target];
+      if (s == null || t == null || s == t) continue;
+      _edgeSources.add(s);
+      _edgeTargets.add(t);
+    }
     _initialisePositions(seed);
   }
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:linked_notes/core/search/tokenizer.dart';
+import 'package:linked_notes/core/tags/tag_parser.dart';
 import 'package:linked_notes/core/text/normalize.dart';
 
 /// The data the index needs about one note.
@@ -98,9 +99,26 @@ class SearchIndex {
   ///
   /// The last term is matched as a prefix unless the query ends in
   /// whitespace, which makes the index usable for search-as-you-type.
-  List<SearchHit> search(String query, {int limit = 50}) {
+  ///
+  /// When [tags] is given only notes carrying every filter tag (or a tag
+  /// nested beneath it) are returned. With an empty query the tag filter
+  /// alone selects notes, ordered by recency.
+  List<SearchHit> search(
+    String query, {
+    Set<String> tags = const <String>{},
+    int limit = 50,
+  }) {
+    final filters = tags.map(normalizeTag).where((t) => t.isNotEmpty).toSet();
     final terms = tokenize(query);
-    if (terms.isEmpty) return const <SearchHit>[];
+    if (terms.isEmpty) {
+      if (filters.isEmpty) return const <SearchHit>[];
+      final all = <SearchHit>[
+        for (final d in _docs.values)
+          if (_matchesTags(d.doc, filters))
+            SearchHit(noteId: d.doc.id, score: 0),
+      ]..sort(_byScore);
+      return all.length > limit ? all.sublist(0, limit) : all;
+    }
     final total = _docs.length;
     final avgLength = _averageBodyLength();
     final prefixLast = !RegExp(r'\s$').hasMatch(query);
@@ -129,10 +147,11 @@ class SearchIndex {
     final phrase = terms.join(' ');
     final hits = <SearchHit>[
       for (final e in scores!.entries)
-        SearchHit(
-          noteId: e.key,
-          score: e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
-        ),
+        if (_matchesTags(_docs[e.key]!.doc, filters))
+          SearchHit(
+            noteId: e.key,
+            score: e.value + _titleBonus(_docs[e.key]!.doc.title, phrase),
+          ),
     ]..sort(_byScore);
     return hits.length > limit ? hits.sublist(0, limit) : hits;
   }
@@ -171,6 +190,13 @@ class SearchIndex {
       }
     }
     return out;
+  }
+
+  bool _matchesTags(SearchDocument doc, Set<String> filters) {
+    for (final f in filters) {
+      if (!doc.tags.any((t) => tagMatchesFilter(t, f))) return false;
+    }
+    return true;
   }
 
   List<String>? _sortedTerms;

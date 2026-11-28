@@ -1,6 +1,26 @@
 import 'package:linked_notes/core/links/wikilink.dart';
 import 'package:linked_notes/core/models/note.dart';
+import 'package:linked_notes/core/text/excerpt.dart';
 import 'package:linked_notes/core/text/normalize.dart';
+
+/// A place in another note that refers to a given note.
+class Mention {
+  const Mention({
+    required this.noteId,
+    required this.snippet,
+    required this.start,
+    required this.end,
+  });
+
+  final String noteId;
+
+  /// One-line context around the mention.
+  final String snippet;
+
+  /// Offsets of the mention inside the source note body.
+  final int start;
+  final int end;
+}
 
 /// Resolved link graph for a set of notes.
 ///
@@ -55,4 +75,35 @@ class LinkIndex {
 
   /// Raw wikilinks found in a note, including unresolved ones.
   List<WikiLink> linksIn(String noteId) => _links[noteId] ?? const <WikiLink>[];
+
+  /// Notes that link to [noteId] with a `[[wikilink]]` ("Linked mentions").
+  ///
+  /// One entry per link occurrence, ordered by most recently updated note.
+  List<Mention> linkedMentions(String noteId) {
+    final out = <Mention>[];
+    for (final source in _sortedByRecency()) {
+      if (source.id == noteId) continue;
+      for (final l in linksIn(source.id)) {
+        if (resolve(l.target)?.id != noteId) continue;
+        out.add(
+          Mention(
+            noteId: source.id,
+            snippet: excerptAround(source.body, l.start, l.end),
+            start: l.start,
+            end: l.end,
+          ),
+        );
+      }
+    }
+    return out;
+  }
+
+  List<Note> _sortedByRecency() {
+    final list = _byId.values.toList()
+      ..sort((a, b) {
+        final c = b.updatedAt.compareTo(a.updatedAt);
+        return c != 0 ? c : a.title.compareTo(b.title);
+      });
+    return list;
+  }
 }

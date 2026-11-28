@@ -11,6 +11,8 @@ class ForceLayoutConfig {
     this.gravity = 0.015,
     this.damping = 0.82,
     this.maxVelocity = 30,
+    this.alphaDecay = 0.02,
+    this.alphaMin = 0.01,
   });
 
   /// Strength of the inverse-square push between every pair of nodes.
@@ -30,6 +32,13 @@ class ForceLayoutConfig {
 
   /// Per-step speed limit, which keeps the simulation numerically stable.
   final double maxVelocity;
+
+  /// Fraction of the remaining "temperature" lost per step. Forces are
+  /// scaled by it, so the layout always cools down and settles.
+  final double alphaDecay;
+
+  /// The layout counts as settled once the temperature falls below this.
+  final double alphaMin;
 }
 
 /// A force-directed layout (Fruchterman-Reingold / spring-embedder style).
@@ -65,7 +74,18 @@ class ForceLayout {
   late final List<int> _edgeSources;
   late final List<int> _edgeTargets;
 
+  /// Simulation temperature: 1 when hot, towards 0 as the layout settles.
+  double alpha = 1;
+
   int get nodeCount => graph.nodes.length;
+
+  /// True once the layout has cooled down; further steps barely move nodes.
+  bool get isSettled => alpha < config.alphaMin;
+
+  /// Makes the layout lively again (after a drag or when data changes).
+  void reheat([double to = 0.5]) {
+    if (alpha < to) alpha = to;
+  }
 
   /// Spreads nodes on a deterministic sunflower spiral with a little jitter.
   void _initialisePositions(int seed) {
@@ -89,7 +109,9 @@ class ForceLayout {
     _applyRepulsion();
     _applySprings();
     _applyGravity();
-    return _integrate();
+    final energy = _integrate();
+    alpha -= alpha * config.alphaDecay;
+    return energy;
   }
 
   void _applyRepulsion() {
@@ -139,8 +161,8 @@ class ForceLayout {
   double _integrate() {
     var energy = 0.0;
     for (var i = 0; i < nodeCount; i++) {
-      var vx = (_vx[i] + _fx[i]) * config.damping;
-      var vy = (_vy[i] + _fy[i]) * config.damping;
+      var vx = (_vx[i] + _fx[i] * alpha) * config.damping;
+      var vy = (_vy[i] + _fy[i] * alpha) * config.damping;
       final speed = math.sqrt(vx * vx + vy * vy);
       if (speed > config.maxVelocity) {
         vx *= config.maxVelocity / speed;
@@ -153,5 +175,16 @@ class ForceLayout {
       energy += 0.5 * (vx * vx + vy * vy);
     }
     return energy;
+  }
+
+  /// Steps until the layout settles or [maxSteps] is reached; returns the
+  /// number of steps taken. Handy for tests and for pre-computing a layout.
+  int run({int maxSteps = 1000}) {
+    var steps = 0;
+    while (steps < maxSteps && !isSettled) {
+      step();
+      steps++;
+    }
+    return steps;
   }
 }

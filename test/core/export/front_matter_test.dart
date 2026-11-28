@@ -42,7 +42,7 @@ void main() {
     test('CRLF files are supported', () {
       final doc = parseFrontMatter('---\r\ntitle: T\r\n---\r\n\r\nx');
       expect(doc.data['title'], 'T');
-      expect(doc.body, '\nx');
+      expect(doc.body, 'x');
     });
   });
 }

@@ -70,7 +70,7 @@ class MarkdownArchive {
           decodeNoteMarkdown(
             content,
             fallbackTitle: _titleFromPath(file.path),
-            fallbackDate: await file.lastModified(),
+            fallbackDate: file.lastModifiedSync(),
           ),
         );
       } on FileSystemException {

@@ -351,4 +351,29 @@ class NotesController extends ChangeNotifier {
     final result = await archive.importFrom(directory);
     return importNotes(result.notes, unreadable: result.skippedFiles.length);
   }
+
+  /// Turns a plain-text mention of [targetId]'s title into a wikilink.
+  ///
+  /// The original wording is kept as an alias when its spelling differs from
+  /// the title: "graph theory" becomes `[[Graph Theory|graph theory]]`.
+  /// Returns false if the mention no longer matches the note text.
+  Future<bool> linkMention(String targetId, Mention mention) async {
+    final target = _notes[targetId];
+    final source = _notes[mention.noteId];
+    if (target == null || source == null) return false;
+    final body = source.body;
+    if (mention.start < 0 ||
+        mention.end > body.length ||
+        mention.start >= mention.end) {
+      return false;
+    }
+    final original = body.substring(mention.start, mention.end);
+    if (normalizeTitle(original) != normalizeTitle(target.title)) return false;
+    final link = original == target.title
+        ? '[[${target.title}]]'
+        : '[[${target.title}|$original]]';
+    final next = body.replaceRange(mention.start, mention.end, link);
+    await updateBody(source.id, next);
+    return true;
+  }
 }

@@ -35,6 +35,39 @@ void main() {
     });
   });
 
+  group('linking mentions', () {
+    test('converts an unlinked mention into a wikilink with alias', () async {
+      final t = await c.createNote(title: 'Graph Theory');
+      final s = await c.createNote(
+        title: 'Src',
+        body: 'We study graph theory here.',
+      );
+      final mention = c.links.unlinkedMentions(t.id).single;
+      expect(await c.linkMention(t.id, mention), isTrue);
+      expect(
+        c.byId(s.id)!.body,
+        'We study [[Graph Theory|graph theory]] here.',
+      );
+      expect(c.links.unlinkedMentions(t.id), isEmpty);
+      expect(c.links.linkedMentions(t.id), hasLength(1));
+    });
+
+    test('uses a plain link when the spelling already matches', () async {
+      final t = await c.createNote(title: 'Dart');
+      final s = await c.createNote(title: 'Src', body: 'I like Dart.');
+      await c.linkMention(t.id, c.links.unlinkedMentions(t.id).single);
+      expect(c.byId(s.id)!.body, 'I like [[Dart]].');
+    });
+
+    test('refuses stale mentions', () async {
+      final t = await c.createNote(title: 'Dart');
+      final s = await c.createNote(title: 'Src', body: 'I like Dart.');
+      final mention = c.links.unlinkedMentions(t.id).single;
+      await c.updateBody(s.id, 'Totally different text.');
+      expect(await c.linkMention(t.id, mention), isFalse);
+    });
+  });
+
   group('tags', () {
     test('combines explicit and inline tags', () async {
       final a = await c.createNote(title: 'A', body: 'text #project/app');

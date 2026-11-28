@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:linked_notes/core/graph/graph_data.dart';
 import 'package:linked_notes/core/links/link_index.dart';
@@ -9,10 +11,30 @@ import 'package:linked_notes/core/tags/tag_parser.dart';
 import 'package:linked_notes/core/tags/tag_tree.dart';
 import 'package:linked_notes/core/text/normalize.dart';
 import 'package:linked_notes/core/util/ids.dart';
+import 'package:linked_notes/data/markdown_archive.dart';
 import 'package:linked_notes/data/note_repository.dart';
 
 /// Outcome of renaming a note.
 enum RenameResult { renamed, unchanged, empty, duplicate }
+
+/// What happened during an import.
+class ImportSummary {
+  const ImportSummary({
+    this.added = 0,
+    this.updated = 0,
+    this.skipped = 0,
+    this.unreadable = 0,
+  });
+
+  final int added;
+  final int updated;
+
+  /// Duplicates and older copies that were left untouched.
+  final int skipped;
+
+  /// Files that could not be read at all.
+  final int unreadable;
+}
 
 /// Owns the notes in memory, persists changes through a [NoteRepository]
 /// and notifies the UI. Derived data (links, search, tags, graph) is
@@ -264,5 +286,69 @@ class NotesController extends ChangeNotifier {
     final existing = links.resolve(title);
     if (existing != null) return Future<Note>.value(existing);
     return createNote(title: title);
+  }
+
+  /// Merges imported notes into the collection.
+  ///
+  /// A note with a known id replaces the existing one only if it is newer;
+  /// a note whose title already exists under a different id is skipped as a
+  /// duplicate; everything else is added.
+  Future<ImportSummary> importNotes(
+    Iterable<Note> incoming, {
+    int unreadable = 0,
+  }) async {
+    var added = 0;
+    var updated = 0;
+    var skipped = 0;
+    final changed = <Note>[];
+    for (final note in incoming) {
+      final existing = _notes[note.id];
+      if (existing != null) {
+        if (note.updatedAt.isAfter(existing.updatedAt)) {
+          _notes[note.id] = note;
+          changed.add(note);
+          updated++;
+        } else {
+          skipped++;
+        }
+        continue;
+      }
+      final clash = _notes.values.any(
+        (n) => normalizeTitle(n.title) == normalizeTitle(note.title),
+      );
+      if (clash) {
+        skipped++;
+        continue;
+      }
+      _notes[note.id] = note;
+      changed.add(note);
+      added++;
+    }
+    if (changed.isNotEmpty) {
+      changed.forEach((n) => _touch(n.id));
+      notifyListeners();
+      await _persist(() => _repository.saveAll(changed));
+    }
+    return ImportSummary(
+      added: added,
+      updated: updated,
+      skipped: skipped,
+      unreadable: unreadable,
+    );
+  }
+
+  /// Writes all notes as `.md` files into [directory].
+  Future<int> exportTo(
+    Directory directory, {
+    MarkdownArchive archive = const MarkdownArchive(),
+  }) async => (await archive.exportTo(directory, notes)).count;
+
+  /// Imports every markdown file found under [directory].
+  Future<ImportSummary> importFrom(
+    Directory directory, {
+    MarkdownArchive archive = const MarkdownArchive(),
+  }) async {
+    final result = await archive.importFrom(directory);
+    return importNotes(result.notes, unreadable: result.skippedFiles.length);
   }
 }

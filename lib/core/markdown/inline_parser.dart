@@ -1,4 +1,6 @@
+import 'package:linked_notes/core/links/wikilink.dart';
 import 'package:linked_notes/core/markdown/ast.dart';
+import 'package:linked_notes/core/tags/tag_parser.dart';
 
 const String _escapable = r'\`*_[]#|';
 
@@ -24,6 +26,8 @@ class _InlineParser {
         continue;
       }
       if (c == '`' && _tryCode()) continue;
+      if (c == '[' && _tryWikiLink()) continue;
+      if (c == '#' && _tryTag()) continue;
       _buf.write(c);
       _i++;
     }
@@ -68,6 +72,24 @@ class _InlineParser {
     // No closing run: the backticks are literal text.
     _buf.write(closer);
     _i += run;
+    return true;
+  }
+
+  bool _tryWikiLink() {
+    final link = wikiLinkAt(text, _i);
+    if (link == null) return false;
+    _flush();
+    _out.add(WikiLinkInline(target: link.target, alias: link.alias));
+    _i = link.end;
+    return true;
+  }
+
+  bool _tryTag() {
+    final end = tagEndAt(text, _i);
+    if (end == -1) return false;
+    _flush();
+    _out.add(TagInline(normalizeTag(text.substring(_i + 1, end))));
+    _i = end;
     return true;
   }
 }

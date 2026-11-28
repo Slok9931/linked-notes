@@ -5,6 +5,7 @@ import 'package:linked_notes/data/json_file_note_repository.dart';
 import 'package:linked_notes/data/settings_store.dart';
 import 'package:linked_notes/state/notes_controller.dart';
 import 'package:linked_notes/state/settings_controller.dart';
+import 'package:linked_notes/state/welcome_notes.dart';
 import 'package:linked_notes/ui/app.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -22,6 +23,10 @@ Future<void> main() async {
     JsonFileSettingsStore(File('$root${sep}settings.json')),
   );
   await Future.wait(<Future<void>>[notes.load(), settings.load()]);
+  if (!settings.settings.welcomeSeeded) {
+    await seedWelcomeNotes(notes);
+    await settings.markWelcomeSeeded();
+  }
 
   runApp(
     LinkedNotesApp(

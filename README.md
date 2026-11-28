@@ -80,3 +80,80 @@ reasoning behind the main decisions.
 Everything else - markdown, search, graph layout, front matter, fuzzy
 matching - is implemented in this repository.
 
+## Getting started
+
+Requirements: Flutter 3.22 or newer (Dart 3.4+).
+
+```bash
+git clone https://github.com/Slok9931/linked-notes.git
+cd linked-notes
+
+# The repository contains the Dart sources only. Generate the platform
+# folders once, then remove the template test that `flutter create` adds:
+flutter create --platforms=android,ios,linux,macos,windows,web --project-name linked_notes .
+rm -f test/widget_test.dart
+
+flutter pub get
+flutter run
+```
+
+Notes are stored in `<app documents>/linked_notes/notes/` as one JSON file
+each. Settings are in `settings.json` next to it.
+
+### Import and export
+
+Use the overflow menu on the home screen. Both dialogs take a folder path
+(there is deliberately no file-picker dependency) and are pre-filled with
+`<app documents>/linked_notes/export` and `.../import`.
+
+- **Export** writes `Title.md` per note with front matter (`id`, `title`,
+  `created`, `updated`, `pinned`, `tags`).
+- **Import** reads every `.md`/`.markdown` file below a folder. Files without
+  front matter work too (title from the file name). A known id is replaced
+  only by a newer copy; a title that already exists under another id is
+  skipped as a duplicate.
+
+### Keyboard
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl/Cmd + K` | Quick switcher (fuzzy search, Enter to open or create) |
+| `Ctrl/Cmd + Z` | Undo in the editor |
+| `Ctrl + Shift + Z`, `Cmd + Shift + Z`, `Ctrl + Y` | Redo in the editor |
+
+## Testing
+
+```bash
+flutter analyze
+flutter test
+```
+
+Unit tests cover the parsers, link and backlink index, search ranking,
+fuzzy matching, graph layout (convergence, no NaN), tag parsing, undo stack,
+text operations, repositories (round trips) and the controllers. Widget tests
+cover the home, note, search, tag and graph screens.
+
+## Roadmap
+
+- [ ] Markdown: external links, images, tables, headings as link targets
+      (`[[Note#Heading]]`)
+- [ ] Wikilink autocompletion while typing `[[`
+- [ ] Folder picker for import/export
+- [ ] Barnes-Hut approximation for very large graphs
+- [ ] Graph filters (tags, orphans) and colour groups
+- [ ] Alternative repositories (SQLite, cloud sync)
+- [ ] Note templates and a daily note
+- [ ] Localisation
+
+## Known limitations
+
+- Import/export and storage use `dart:io`, so the web target is not supported
+  for persistence.
+- Titles must be unique; headings are not link targets yet.
+- The graph layout is O(n^2) per step, which is comfortable for a few
+  hundred notes.
+
+## License
+
+[MIT](LICENSE)
+

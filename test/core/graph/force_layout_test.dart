@@ -165,5 +165,11 @@ void main() {
       expect(l.isPinned(2), isFalse);
       expect(allFinite(l), isTrue);
     });
+
+    test('indexOf maps ids to node indices', () {
+      final l = ForceLayout(chain(4));
+      expect(l.indexOf('2'), 2);
+      expect(l.indexOf('nope'), isNull);
+    });
   });
 }

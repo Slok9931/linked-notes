@@ -2,6 +2,8 @@ import 'package:linked_notes/core/markdown/ast.dart';
 import 'package:linked_notes/core/markdown/inline_parser.dart';
 
 final RegExp _fenceOpen = RegExp(r'^ {0,3}(`{3,}|~{3,})[ \t]*([^`\s]*)');
+final RegExp _listItem = RegExp(r'^([ \t]*)([-*+]|\d{1,9}[.)])[ \t]+(.*)$');
+final RegExp _task = RegExp(r'^\[([ xX])\][ \t]+(.*)$');
 final RegExp _heading = RegExp(
   r'^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$',
 );
@@ -33,11 +35,16 @@ List<Block> parseMarkdown(String source) {
       i++;
       continue;
     }
+    if (_listItem.hasMatch(line)) {
+      i = _readList(lines, i, blocks);
+      continue;
+    }
     final paragraph = <String>[];
     while (i < lines.length &&
         lines[i].trim().isNotEmpty &&
         _heading.firstMatch(lines[i]) == null &&
-        _fenceOpen.firstMatch(lines[i]) == null) {
+        _fenceOpen.firstMatch(lines[i]) == null &&
+        !_listItem.hasMatch(lines[i])) {
       paragraph.add(lines[i].trim());
       i++;
     }
@@ -69,5 +76,45 @@ int _readFence(List<String> lines, int start, Match open, List<Block> out) {
       language: language.isEmpty ? null : language,
     ),
   );
+  return i;
+}
+
+/// Reads consecutive list items (blank lines between items are tolerated).
+int _readList(List<String> lines, int start, List<Block> out) {
+  final items = <ListItem>[];
+  final first = _listItem.firstMatch(lines[start])!;
+  final ordered = RegExp(r'^\d').hasMatch(first.group(2)!);
+  var i = start;
+  while (i < lines.length) {
+    var probe = i;
+    while (probe < lines.length && lines[probe].trim().isEmpty) {
+      probe++;
+    }
+    if (probe >= lines.length) break;
+    final m = _listItem.firstMatch(lines[probe]);
+    if (m == null) break;
+    i = probe;
+    final indent = m.group(1)!.replaceAll('\t', '  ').length;
+    final marker = m.group(2)!;
+    var content = m.group(3)!;
+    bool? checked;
+    final task = _task.firstMatch(content);
+    if (task != null) {
+      checked = task.group(1) != ' ';
+      content = task.group(2)!;
+    }
+    items.add(
+      ListItem(
+        depth: indent ~/ 2,
+        number: RegExp(r'^\d').hasMatch(marker)
+            ? int.parse(marker.substring(0, marker.length - 1))
+            : null,
+        checked: checked,
+        children: parseInlines(content.trim()),
+      ),
+    );
+    i++;
+  }
+  out.add(ListBlock(items: items, ordered: ordered));
   return i;
 }

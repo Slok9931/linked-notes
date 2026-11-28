@@ -45,4 +45,47 @@ class MarkdownArchive {
     }
     return ExportResult(names);
   }
+
+  /// Reads every `.md` / `.markdown` file under [directory] (recursively).
+  ///
+  /// Files with front matter keep their id, title, dates, pin state and
+  /// tags; plain files take their title from the file name and their date
+  /// from the file's modification time.
+  Future<ImportResult> importFrom(Directory directory) async {
+    final notes = <Note>[];
+    final skipped = <String>[];
+    final files = <File>[];
+    await for (final entity in directory.list(recursive: true)) {
+      if (entity is! File) continue;
+      final lower = entity.path.toLowerCase();
+      if (lower.endsWith('.md') || lower.endsWith('.markdown')) {
+        files.add(entity);
+      }
+    }
+    files.sort((a, b) => a.path.compareTo(b.path));
+    for (final file in files) {
+      try {
+        final content = await file.readAsString();
+        notes.add(
+          decodeNoteMarkdown(
+            content,
+            fallbackTitle: _titleFromPath(file.path),
+            fallbackDate: await file.lastModified(),
+          ),
+        );
+      } on FileSystemException {
+        skipped.add(file.path);
+      } on FormatException {
+        // Not valid UTF-8 text.
+        skipped.add(file.path);
+      }
+    }
+    return ImportResult(notes, skipped);
+  }
+
+  static String _titleFromPath(String path) {
+    final name = path.split(RegExp(r'[\\/]')).last;
+    final dot = name.lastIndexOf('.');
+    return dot > 0 ? name.substring(0, dot) : name;
+  }
 }

@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/links/link_index.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/dialogs.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Linked mentions, unlinked mentions and unresolved links of one note.
 class BacklinksPanel extends StatelessWidget {

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:linked_notes/data/settings_store.dart';
 import 'package:linked_notes/state/notes_controller.dart';
@@ -7,6 +6,7 @@ import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/navigation.dart';
 import 'package:linked_notes/ui/screens/home_screen.dart';
 import 'package:linked_notes/ui/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Root widget: wires the controllers into the tree and sets up theming
 /// and the global quick-switcher shortcut.

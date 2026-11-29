@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/graph/graph_data.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/graph/graph_view.dart';
 import 'package:linked_notes/ui/navigation.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The graph of all notes, or a local graph of N hops around [centerId].
 class GraphScreen extends StatefulWidget {

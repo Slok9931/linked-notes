@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linked_notes/ui/theme/app_theme.dart';
 import 'package:linked_notes/ui/widgets/markdown_view.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> pumpMarkdown(
   WidgetTester tester,

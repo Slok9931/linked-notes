@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/markdown/task_toggle.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/state/notes_controller.dart';
@@ -12,6 +11,7 @@ import 'package:linked_notes/ui/widgets/markdown_view.dart';
 import 'package:linked_notes/ui/widgets/note_editor.dart';
 import 'package:linked_notes/ui/widgets/quick_switcher.dart';
 import 'package:linked_notes/ui/widgets/tag_bar.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _NoteMenu { rename, delete }
 

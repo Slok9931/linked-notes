@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/core/text/dates.dart';
 import 'package:linked_notes/core/text/preview.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// One row of the note list.
 class NoteTile extends StatelessWidget {

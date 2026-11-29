@@ -53,7 +53,9 @@ void main() {
     final env = await pumpApp(tester);
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Theme: dark'));
+    await tester.tap(
+      find.widgetWithText(CheckedPopupMenuItem<String>, 'Theme: dark'),
+    );
     await tester.pumpAndSettle();
     expect(env.settings.theme, ThemeChoice.dark);
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -72,10 +74,16 @@ void main() {
     );
     await tester.tap(find.byIcon(Icons.bolt));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'gt');
+    await tester.enterText(find.byType(TextField), 'gth');
     await tester.pumpAndSettle();
-    expect(find.text('Grocery list', findRichText: true), findsNothing);
-    await tester.tap(find.text('Graph Theory', findRichText: true));
+    // The home list stays visible behind the dialog, so look inside it.
+    Finder inDialog(String title) => find.descendant(
+      of: find.byType(Dialog),
+      matching: find.text(title, findRichText: true),
+    );
+    expect(inDialog('Grocery list'), findsNothing);
+    expect(inDialog('Graph Theory'), findsOneWidget);
+    await tester.tap(inDialog('Graph Theory'));
     await tester.pumpAndSettle();
     expect(find.text('x', findRichText: true), findsOneWidget);
   });

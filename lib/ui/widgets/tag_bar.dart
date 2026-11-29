@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/dialogs.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a note's tags: explicit ones can be removed, inline `#tags` are
 /// read-only, and a chip adds new explicit tags.

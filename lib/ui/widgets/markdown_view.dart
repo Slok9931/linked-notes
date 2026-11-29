@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/markdown/ast.dart';
 import 'package:linked_notes/core/markdown/block_parser.dart';
 import 'package:linked_notes/ui/theme/app_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 const TextStyle _mono = TextStyle(
   fontFamily: 'monospace',

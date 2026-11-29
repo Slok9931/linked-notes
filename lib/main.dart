@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:linked_notes/data/json_file_note_repository.dart';
 import 'package:linked_notes/data/settings_store.dart';
 import 'package:linked_notes/state/notes_controller.dart';
 import 'package:linked_notes/state/settings_controller.dart';
 import 'package:linked_notes/state/welcome_notes.dart';
 import 'package:linked_notes/ui/app.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 Future<void> main() async {

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/ui/app_scope.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A banner shown while the last attempt to save notes failed.
 class SaveErrorBanner extends StatelessWidget {

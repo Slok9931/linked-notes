@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/screens/graph_screen.dart';
 import 'package:linked_notes/ui/screens/note_screen.dart';
 import 'package:linked_notes/ui/screens/search_screen.dart';
 import 'package:linked_notes/ui/screens/tags_screen.dart';
 import 'package:linked_notes/ui/widgets/quick_switcher.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<void> openNote(
   BuildContext context,

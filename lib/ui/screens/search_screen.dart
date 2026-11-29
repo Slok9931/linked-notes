@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/navigation.dart';
 import 'package:linked_notes/ui/widgets/highlighted_text.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full-text search with highlighted snippets and tag filters.
 class SearchScreen extends StatefulWidget {

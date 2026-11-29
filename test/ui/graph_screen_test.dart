@@ -8,7 +8,7 @@ import 'test_app.dart';
 void main() {
   testWidgets('empty graph shows a hint', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byIcon(Icons.hub_outlined));
+    await tester.tap(find.byTooltip('Graph view'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Nothing to show yet'), findsOneWidget);
     expect(find.byType(GraphView), findsNothing);
@@ -23,9 +23,10 @@ void main() {
         makeNote('c', 'Gamma', ''),
       ],
     );
-    await tester.tap(find.byIcon(Icons.hub_outlined));
+    await tester.tap(find.byTooltip('Graph view'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    // Let the page transition finish so the zoom buttons are on screen.
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(GraphView), findsOneWidget);
     expect(find.text('Global'), findsOneWidget);
 
@@ -47,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Local graph'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Local graph'), findsWidgets);
     expect(find.text('Depth 2'), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);

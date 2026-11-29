@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/data/settings_store.dart';
 import 'package:linked_notes/ui/app_scope.dart';
@@ -6,6 +5,7 @@ import 'package:linked_notes/ui/navigation.dart';
 import 'package:linked_notes/ui/note_actions.dart';
 import 'package:linked_notes/ui/widgets/note_tile.dart';
 import 'package:linked_notes/ui/widgets/save_error_banner.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum _TileAction { pin, rename, delete }
 

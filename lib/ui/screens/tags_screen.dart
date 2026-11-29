@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/tags/tag_tree.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/navigation.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Browse tags as a tree; nested tags like `project/app` expand under
 /// their parent. Tapping a tag searches notes carrying it.

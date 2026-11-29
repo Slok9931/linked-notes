@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/models/note.dart';
 import 'package:linked_notes/state/notes_controller.dart';
 import 'package:linked_notes/ui/app_scope.dart';
 import 'package:linked_notes/ui/dialogs.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Asks for a new title and renames [note], reporting problems.
 Future<void> renameNoteFlow(BuildContext context, Note note) async {

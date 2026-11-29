@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:linked_notes/core/editing/text_ops.dart';
 import 'package:linked_notes/core/editing/undo_stack.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _UndoIntent extends Intent {
   const _UndoIntent();

@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:linked_notes/core/graph/force_layout.dart';
 import 'package:linked_notes/core/graph/graph_data.dart';
 import 'package:linked_notes/ui/graph/graph_painter.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shows a [GraphData] and animates a [ForceLayout] until it settles.
 class GraphView extends StatefulWidget {

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linked_notes/ui/graph/graph_view.dart';
+import 'package:material_ui/material_ui.dart';
 
 // ignore: always_use_package_imports
 import 'test_app.dart';

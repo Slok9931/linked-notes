@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/search/snippet.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Renders a [Snippet] with its matched ranges emphasised.
 class HighlightedText extends StatelessWidget {

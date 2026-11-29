@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:linked_notes/core/graph/force_layout.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Colours used to draw the graph.
 class GraphPalette {

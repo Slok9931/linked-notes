@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:linked_notes/core/search/fuzzy.dart';
 import 'package:linked_notes/ui/app_scope.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Command-palette style note picker with fuzzy title search.
 ///
